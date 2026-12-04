@@ -1,23 +1,64 @@
 package id.ac.upb.asetpinjam.mahasiswa;
 
-import org.junit.jupiter.api.Disabled;
+import static id.ac.upb.asetpinjam.TestSupport.jam;
+import static id.ac.upb.asetpinjam.TestSupport.peminjam;
+import static id.ac.upb.asetpinjam.TestSupport.pinjam;
+import static id.ac.upb.asetpinjam.TestSupport.ruang;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import id.ac.upb.asetpinjam.jadwal.JadwalPeminjaman;
+import id.ac.upb.asetpinjam.model.Peminjaman;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * FOLDER INI MILIK ANDA. Tulis tes Anda sendiri di sini (minggu 7 dan seterusnya).
- *
- * <p>Tes dosen sengaja tidak menentukan: apakah peminjaman 09:00-11:00 dan 11:00-13:00 pada aset yang sama
- * bentrok? Putuskan, catat alasannya di docs/asumsi.md, lalu tuliskan tesnya di sini.
- * Hapus @Disabled setelah Anda mengisinya.
- *
- * <p>Syarat minggu 10: folder ini memuat minimal 8 tes (tidak termasuk contoh bawaan ini).
+ * Keputusan saya (docs/asumsi.md A-01): rentang diperlakukan sebagai [mulai, selesai).
+ * Jadi peminjaman yang selesai tepat saat peminjaman lain mulai TIDAK bentrok.
  */
+@Tag("week7")
 class BatasBentrokTest {
 
+    private JadwalPeminjaman jadwal;
+
+    @BeforeEach
+    void siapkan() {
+        jadwal = new JadwalPeminjaman(2);
+    }
+
     @Test
-    @Disabled("Isi dengan keputusan Anda tentang batas waktu bentrok")
-    void selesaiSamaDenganMulai() {
-        // TODO: buat dua peminjaman pada aset yang sama, satu selesai tepat saat yang lain mulai,
-        // lalu nyatakan hasil yang Anda putuskan dengan assertThat(...).
+    void selesaiSamaDenganMulaiTidakBentrok() {
+        jadwal.tambah(pinjam("1", peminjam("P1"), ruang("R-1"), 9, 11));
+        Peminjaman berikutnya = pinjam("2", peminjam("P2"), ruang("R-1"), 11, 13);
+        assertThat(jadwal.bentrok(berikutnya)).isFalse();
+    }
+
+    @Test
+    void selesaiSamaDenganMulaiTerbalikTidakBentrok() {
+        jadwal.tambah(pinjam("1", peminjam("P1"), ruang("R-1"), 11, 13));
+        Peminjaman sebelumnya = pinjam("2", peminjam("P2"), ruang("R-1"), 9, 11);
+        assertThat(jadwal.bentrok(sebelumnya)).isFalse();
+    }
+
+    @Test
+    void selisihSatuMenitTetapBentrok() {
+        jadwal.tambah(pinjam("1", peminjam("P1"), ruang("R-1"), 9, 11));
+        Peminjaman berikutnya = new Peminjaman("2", peminjam("P2"), ruang("R-1"),
+                jam(10).plusMinutes(59), jam(12));
+        assertThat(jadwal.bentrok(berikutnya)).isTrue();
+    }
+
+    @Test
+    void bersentuhanPadaAsetBerbedaTidakBentrok() {
+        jadwal.tambah(pinjam("1", peminjam("P1"), ruang("R-1"), 9, 11));
+        Peminjaman berikutnya = pinjam("2", peminjam("P2"), ruang("R-2"), 11, 13);
+        assertThat(jadwal.bentrok(berikutnya)).isFalse();
+    }
+
+    @Test
+    void peminjamanTidakBentrokDenganDirinyaSendiri() {
+        Peminjaman p = pinjam("1", peminjam("P1"), ruang("R-1"), 9, 11);
+        jadwal.tambah(p);
+        assertThat(jadwal.bentrok(p)).isFalse();
     }
 }
