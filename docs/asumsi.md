@@ -25,6 +25,13 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` memakai perbandingan ketat `baru.mulai < existing.selesai && existing.mulai < baru.selesai`; peminjaman yang sama dengan dirinya sendiri dilewati.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulaiTidakBentrok`, `BatasBentrokTest.selesaiSamaDenganMulaiTerbalikTidakBentrok`, `BatasBentrokTest.selisihSatuMenitTetapBentrok`, `BatasBentrokTest.bersentuhanPadaAsetBerbedaTidakBentrok`, dan `BatasBentrokTest.peminjamanTidakBentrokDenganDirinyaSendiri` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/`.
 
+## A-02: status DITOLAK/DIBATALKAN dan perhitungan kuota
+- Pertanyaan: Apakah pengajuan DIAJUKAN dihitung dalam kuota? Apakah DITOLAK/DIBATALKAN masih menempati jadwal?
+- Keputusan: DIAJUKAN **tidak** dihitung dalam kuota tetapi **tetap** menempati jadwal. DITOLAK dan DIBATALKAN **tidak** menempati jadwal dan **tidak** dihitung dalam kuota. Kuota hanya menghitung laptop berstatus DISETUJUI atau DIPINJAM, sesuai aturan pasti.
+- Alasan: Pengajuan yang masih DIAJUKAN belum disetujui, sehingga belum memakai kuota fisik; namun slotnya perlu dikunci agar dua pengajuan untuk aset dan waktu yang sama tidak sama-sama menunggu persetujuan. Sebaliknya, pengajuan yang sudah ditolak atau dibatalkan tidak akan pernah menjadi peminjaman aktif, jadi slotnya harus dilepas agar aset bisa diajukan peminjam lain.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` melewati peminjaman berstatus DITOLAK/DIBATALKAN. `JadwalPeminjaman.ajukan(Peminjaman)` menghitung kuota hanya dari laptop milik peminjam yang sama dengan status DISETUJUI atau DIPINJAM.
+- Tes yang membuktikan: `StatusJadwalTest.ditolakTidakMenempatiJadwal`, `StatusJadwalTest.dibatalkanTidakMenempatiJadwal`, `StatusJadwalTest.diajukanTetapMenempatiJadwal`, `StatusJadwalTest.diajukanTidakDihitungKuota`, `StatusJadwalTest.ditolakDanDibatalkanTidakMenghitungKuota`, dan `StatusJadwalTest.dipinjamMenghitungKuota` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/`.
+
 ## Asumsi lain
 
 Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
