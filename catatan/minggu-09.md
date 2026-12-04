@@ -45,7 +45,7 @@ saya commit dengan format `minggu-09: ringkasan`.
 
 ## Penggunaan AI
 
-- Alat yang dipakai: Big Pickle (OpenCode), Java 21, dan Maven.
+- Alat yang dipakai: Big Pickle , Java 21, dan Maven.
 - Bagian yang dibantu AI: draf konstruktor ketiga exception, `Peminjaman.ubahStatus`,
   `JadwalPeminjaman.ajukan`, `StatusJadwalTest`, serta penyusunan catatan ini.
 - Prompt utama:
