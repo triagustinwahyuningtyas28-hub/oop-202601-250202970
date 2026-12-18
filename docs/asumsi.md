@@ -43,3 +43,17 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Rumus ini sederhana, tidak memerlukan parameter baru, dan pasti tidak lebih murah dari denda flat. Setiap hari tambahan tidak pernah menurunkan nilai denda, dan pada hari ke-30 totalnya menjadi 2,5 kali denda flat sehingga keterlambatan panjang benar-benar lebih berat.
 - Dampak ke kode: `DendaProgresif.hitung(Aset, int)`. `DendaFlat` tetap sama dengan `aset.hitungDenda(hari)`.
 - Tes yang membuktikan: `DendaProgresifTest` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/` dan `Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal`.
+
+## A-03: pemetaan hierarki aset ke satu tabel
+- Pertanyaan: Bagaimana hierarki `Ruang`, `Laptop`, dan `AlatLab` disimpan dalam satu tabel `aset`?
+- Keputusan: Memakai skema yang sudah disediakan tanpa mengubahnya: satu tabel `aset` dengan kolom `jenis` sebagai diskriminator dan kolom atribut khusus yang nullable (`kapasitas`, `spesifikasi`, `nomor_inventaris`, `laboratorium`, `tingkat_risiko`). Hanya kolom yang relevan dengan jenis yang diisi; sisanya dibiarkan `NULL`. Saat membaca, nilai `jenis` beserta atributnya dikirim ke `AsetFactory.buat(...)`.
+- Alasan: Skema yang ada sudah menampung semua subkelas tanpa perlu tabel turunan atau join tambahan, sehingga query tetap sederhana. Kolom NULL tidak mengganggu karena tiap jenis hanya membaca kolomnya sendiri. Memakai `AsetFactory` saat memetakan baris menjaga konsistensi dengan pembuatan objek di memori (minggu 10) dan menghindari duplikasi logika konstruksi di DAO.
+- Dampak ke kode: `JdbcAsetDAO.isiAtributKhusus` mengisi kolom sesuai `Aset.getJenis()`; `JdbcAsetDAO.dariBaris` memanggil `AsetFactory.buat(jenis, kode, nama, atribut...)` lalu menerapkan `status` dan `kondisi`.
+- Tes yang membuktikan: `Minggu11DaoTest.simpanLaluCariRuang`, `Minggu11DaoTest.simpanLaluCariLaptop`, `Minggu11DaoTest.semuaMengembalikanSemuaAset`, dan `Minggu11DaoTest.perbaruiMengubahNamaStatusDanKondisi`.
+
+## A-04: peminjam pada penyimpanan peminjaman
+- Pertanyaan: Apakah `JdbcPeminjamanDAO.simpan` boleh menggagal bila data `Peminjam` belum ada di tabel `peminjam`?
+- Keputusan: Tidak. Sebelum menyisipkan baris `peminjaman`, DAO menjalankan `INSERT INTO peminjam (id, nama) VALUES (?, ?) ON CONFLICT (id) DO NOTHING`. Data lama tidak ditimpa; baris baru hanya dibuat bila belum ada.
+- Alasan: Kontrak antarmuka hanya menjamin objek `Peminjaman` berisi data peminjam yang valid, bukan bahwa barisnya sudah ada di database. Upsert membuat foreign key selalu terpenuhi tanpa memaksa pemanggil melakukan dua operasi terpisah.
+- Dampak ke kode: `JdbcPeminjamanDAO.simpan` dan konstanta `SQL_SIMPAN_PEMINJAM`.
+- Tes yang membuktikan: `Minggu11DaoTest.peminjamanDisimpanDanDibacaKembali` dan `Minggu11DaoTest.perbaruiStatusPeminjaman`.
